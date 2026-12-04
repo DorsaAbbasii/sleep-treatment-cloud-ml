@@ -1,0 +1,3 @@
+endpoint,runs,requests,successful,failed,non_2xx,transport_errors,duration_s,throughput_rps,mean_ms,sd_ms,p50_ms,p95_ms,p99_ms,max_ms
+/health,3,300,300,0,0,0,42.273121,7.096708,140.798802,39.36467,133.9242,193.3575,262.1467,537.3729
+/predict,3,300,300,0,0,0,45.330914,6.618,150.957398,138.939462,134.5004,194.0289,310.4346,2296.5811

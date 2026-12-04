@@ -1,0 +1,17 @@
+experiment_or_endpoint,metric,openstack,yandex,yandex_vs_openstack_pct,yandex_over_openstack_ratio
+matched_w1,peak_cpu_pct,96.99,101.08,4.21693,1.042169
+matched_w1,peak_ram_mib,106.8,106.4,-0.374532,0.996255
+matched_w1,peak_memory_pct,2.73,2.72,-0.3663,0.996337
+matched_w1,throughput_rps,148.21,449.52,203.299373,3.032994
+matched_w1,mean_latency_ms,67.47,22.246,-67.028309,0.329717
+matched_w1,p95_ms,86.0,27.0,-68.604651,0.313953
+matched_w1,duration_s,20.241,6.674,-67.027321,0.329727
+matched_w1,samples,20.0,8.0,-60.0,0.4
+matched_w2,peak_cpu_pct,142.78,171.57,20.163888,1.201639
+matched_w2,peak_ram_mib,232.1,231.7,-0.17234,0.998277
+matched_w2,peak_memory_pct,5.93,5.92,-0.168634,0.998314
+matched_w2,throughput_rps,351.0,514.2,46.495726,1.464957
+matched_w2,mean_latency_ms,28.49,19.448,-31.737452,0.682625
+matched_w2,p95_ms,46.0,31.0,-32.608696,0.673913
+matched_w2,duration_s,8.547,5.834,-31.742132,0.682579
+matched_w2,samples,12.0,8.0,-33.333333,0.666667

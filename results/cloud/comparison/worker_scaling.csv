@@ -1,0 +1,13 @@
+platform,concurrency,metric,one_worker,two_workers,change_pct
+openstack,1,throughput_rps_mean,134.896667,120.66,-10.553757
+openstack,1,mean_latency_ms_mean,7.430333,8.293,11.610072
+openstack,1,p95_ms_mean,9.333333,10.0,7.142861
+openstack,10,throughput_rps_mean,137.983333,354.826667,157.151831
+openstack,10,mean_latency_ms_mean,72.488,28.209333,-61.084134
+openstack,10,p95_ms_mean,87.333333,46.0,-47.328244
+yandex,1,throughput_rps_mean,389.65,384.836667,-1.235297
+yandex,1,mean_latency_ms_mean,2.566667,2.598333,1.23374
+yandex,1,p95_ms_mean,3.0,3.0,0.0
+yandex,10,throughput_rps_mean,457.446667,514.74,12.524593
+yandex,10,mean_latency_ms_mean,21.860667,19.429333,-11.121957
+yandex,10,p95_ms_mean,26.0,30.666667,17.948719

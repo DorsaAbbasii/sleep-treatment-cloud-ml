@@ -11,3 +11,5 @@ venv/
 
 data/
 /results/cloud/openstack/openstack-benchmark-results.tar.gz
+
+/results/cloud/yandex/yandex-benchmark-results.tar.gz

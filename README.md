@@ -1,6 +1,6 @@
 # Cloud-Based Machine Learning for Sleep Treatment Effect Analysis
 
-An exploratory Machine Learning project for estimating individual treatment effects of **Temazepam versus Placebo** on sleep quality and deploying the resulting prediction model as a cloud-ready REST API.
+An exploratory machine learning project for estimating paired sleep-efficiency differences between **Temazepam and Placebo**, with a containerized inference API deployed and evaluated on **OpenStack (private cloud)** and **Yandex Cloud (public cloud)**. Developed for the Modern Cloud Computing Technologies course at Peter the Great St. Petersburg Polytechnic University (SPbPU).
 
 The project combines:
 
@@ -9,11 +9,16 @@ The project combines:
 - Machine Learning
 - FastAPI
 - Docker
-- Cloud deployment concepts
-- Public and private cloud infrastructure
+- Public and private cloud deployment
+- Reproducible performance benchmarking and comparative analysis
 
-> **Important:** This project is an educational and exploratory proof-of-concept.  
+> **Important:** This project is an educational and exploratory proof-of-concept.
 > It is not intended for clinical diagnosis, treatment recommendation, or medical decision-making.
+
+
+**Experimental highlights:** 63,200 measured requests | 66 measured runs | zero reported failures or non-2xx responses | 33 cloud-performance figures. Preliminary and warm-up requests are excluded.
+
+[Private-cloud experiments](results/cloud/openstack/OPENSTACK_EXPERIMENTS.md) · [Public-cloud experiments](results/cloud/yandex/YANDEX_EXPERIMENTS.md) · [Comparative evaluation](results/cloud/comparison/CLOUD_COMPARISON.md)
 
 ---
 
@@ -220,43 +225,27 @@ The project contains generated analysis figures inside the `results/` directory.
 
 ## System Architecture
 
-The current architecture is:
-
-```text
-Sleep-EDF Dataset
-        |
-        v
-Data Preparation
-        |
-        v
-Sleep Feature Extraction
-        |
-        v
-Paired Treatment Analysis
-        |
-        v
-Machine Learning Model
-        |
-        v
-Serialized Model (.joblib)
-        |
-        v
-FastAPI REST API
-        |
-        v
-Docker Container
-        |
-        v
-Public / Private Cloud
+```mermaid
+flowchart TD
+    A[Sleep-EDF Sleep Telemetry] --> B[Metadata and sleep feature extraction]
+    B --> C[Paired treatment-effect analysis]
+    C --> D[Ridge Regression and LOOCV]
+    D --> E[Serialized model and metadata]
+    E --> F[FastAPI and Uvicorn]
+    F --> G[Docker image]
+    G --> H[OpenStack VM - private cloud]
+    G --> I[Yandex Cloud VM - public cloud]
+    H --> J[Internal loopback benchmark]
+    I --> K[Internal loopback benchmark]
+    H --> L[Remote Windows client via VPN and SSH]
+    I --> M[Remote Windows client via SSH]
+    J --> N[Saved logs and comparative analysis]
+    K --> N
+    L --> N
+    M --> N
 ```
 
-The project is designed for deployment in both:
-
-```text
-Public Cloud
-and
-Private Cloud / OpenStack
-```
+The same application, trained model and main pinned runtime dependencies were used in both environments. API host ports are bound to VM loopback; authorized clients access the service through SSH forwarding. OpenStack access also requires the university VPN. The application does not implement its own authentication or production TLS termination. Worker scaling is within one VM, not distributed horizontal scaling.
 
 ---
 
@@ -313,21 +302,11 @@ Example response:
 
 ```text
 sleep-treatment-cloud-ml/
-│
 ├── app/
 │   └── app.py
-│
 ├── model/
 │   ├── model_metadata.json
 │   └── treatment_effect_model.joblib
-│
-├── results/
-│   ├── age_vs_treatment_effect.png
-│   ├── paired_analysis.csv
-│   ├── paired_sleep_efficiency.png
-│   ├── statistical_results.csv
-│   └── treatment_effect_distribution.png
-│
 ├── src/
 │   ├── analyze_effects.py
 │   ├── analyze_treatment_effect.py
@@ -335,14 +314,41 @@ sleep-treatment-cloud-ml/
 │   ├── extract_sleep_features.py
 │   ├── prepare_metadata.py
 │   ├── train_effect_model.py
-│   └── train_final_model.py
-│
+│   ├── train_final_model.py
+│   ├── analyze_cloud_benchmarks.py
+│   ├── benchmark_remote_api.py
+│   ├── analyze_remote_latency.py
+│   └── compare_clouds.py
+├── results/
+│   ├── paired_analysis.csv
+│   ├── statistical_results.csv
+│   ├── paired_sleep_efficiency.png
+│   ├── treatment_effect_distribution.png
+│   ├── age_vs_treatment_effect.png
+│   └── cloud/
+│       ├── openstack/
+│       │   ├── OPENSTACK_EXPERIMENTS.md
+│       │   ├── sleep-cloud-benchmarks/
+│       │   ├── analysis/
+│       │   └── remote_latency/
+│       ├── yandex/
+│       │   ├── YANDEX_EXPERIMENTS.md
+│       │   ├── sleep-cloud-benchmarks/
+│       │   ├── analysis/
+│       │   └── remote_latency/
+│       └── comparison/
+│           ├── CLOUD_COMPARISON.md
+│           ├── figures/
+│           └── comparative CSV summaries
 ├── .dockerignore
 ├── .gitignore
 ├── Dockerfile
 ├── requirements.txt
+├── requirements-analysis.txt
 └── README.md
 ```
+
+Selected files are shown; the original dataset and compressed cloud benchmark archives are excluded from Git.
 
 ---
 
@@ -379,7 +385,7 @@ docker build -t sleep-treatment-api .
 Run the container:
 
 ```bash
-docker run --rm -p 8000:8000 sleep-treatment-api
+docker run --rm -p 127.0.0.1:8000:8000 sleep-treatment-api
 ```
 
 Then open:
@@ -428,87 +434,128 @@ This keeps the deployment environment separate from the research dataset.
 
 ## Cloud Computing Goal
 
-The project was created as part of a **Modern Cloud Computing Technologies** course.
+The course project investigates portability and performance of a containerized ML inference service in public and private infrastructure. It compares internal throughput and latency, the effect of Uvicorn worker count, sampled CPU and memory consumption, and end-to-end remote latency.
 
-The cloud component focuses on deploying a Machine Learning inference service and comparing different cloud deployment approaches.
+### Deployment environments
 
-The intended infrastructure includes:
+| Component | OpenStack | Yandex Cloud |
+|---|---|---|
+| Cloud model | University private cloud | Public cloud (Compute Cloud) |
+| VM allocation | 2 vCPUs, 4 GB RAM | 2 vCPUs, 4 GiB RAM |
+| Guest CPU generation | Haswell | Ice Lake |
+| Guest OS | Ubuntu 24.04.4 LTS | Ubuntu 24.04.5 LTS |
+| Storage | 40 GB provisioned | 20 GiB HDD |
+| Runtime | Docker, FastAPI, Uvicorn | Docker, FastAPI, Uvicorn |
+| Remote access | VPN + SSH tunnel | Restricted SSH ingress + SSH tunnel |
+| Measured requests | 31,600 | 31,600 |
 
-```text
-Local Docker
-      |
-      +---- Public Cloud
-      |
-      +---- Private Cloud / OpenStack
-```
+Both deployments were completed and functionally verified. No active public API port, public endpoint URL or live VM availability is assumed by this README. AWS, SageMaker and Kubeflow are potential alternative technologies, not deployed components of the measured system.
 
-The same containerized application can therefore be deployed across different infrastructure environments.
+### Experimental protocol (per cloud)
 
----
+| Series | Runs | Measured requests |
+|---|---:|---:|
+| Baseline: health/predict, one worker, C=1 and 10 | 12 | 12,000 |
+| Prediction: one/two workers, C=1 and 10 | 12 | 12,000 |
+| Initial resource measurement | 1 | 1,000 |
+| Matched resource measurements, C=10 | 2 | 6,000 |
+| Sequential remote health/predict, two workers | 6 | 600 |
+| **Total** | **33** | **31,600** |
 
-## Public Cloud
+Internal ApacheBench tests use a fixed synthetic payload and run on the VM. Repeated settings use three runs of 1,000 requests; C denotes concurrency. Resource tests use Docker stats. Remote tests use three runs of 100 measured requests per endpoint, five warm-up requests per run and two-second pauses. Internal P95 values are averages of per-run percentiles; remote P95 is pooled over successful requests. Error bars for repeated internal tests represent sample standard deviation across three runs.
 
-A public-cloud deployment is planned as part of the project.
+Across both clouds, the saved summaries record **63,200 measured requests in 66 runs**, with zero reported failures and non-2xx responses. This does not establish production reliability or semantic correctness of every internal prediction.
 
-The investigation includes cloud Machine Learning and container deployment technologies such as:
+## Comparative Performance Results
 
-```text
-AWS
-AWS SageMaker
-Kubeflow
-Container-based ML deployment
-```
+### Baseline performance
 
-The final project will compare public-cloud capabilities with private-cloud deployment.
+At one worker and C=10, the tested Yandex Cloud VM achieved approximately 3.41 times the prediction throughput of the OpenStack VM and 70.67% lower mean latency.
 
----
+| Metric: /predict, C=10 | OpenStack | Yandex Cloud |
+|---|---:|---:|
+| Throughput (requests/s) | 133.74 | 455.95 |
+| Mean latency (ms) | 74.772 | 21.933 |
+| Mean P95 (ms) | 91.67 | 26.00 |
 
-## Private Cloud / OpenStack
+![Baseline throughput](results/cloud/comparison/figures/endpoint_throughput.png)
+![Baseline mean latency](results/cloud/comparison/figures/endpoint_mean_latency.png)
 
-The project is also designed for deployment on an OpenStack virtual machine.
+### Worker scaling
 
-Planned deployment architecture:
+The worker-comparison series is separate from the baseline series. At C=10:
 
-```text
-OpenStack
-   |
-   v
-Virtual Machine
-   |
-   v
-Docker
-   |
-   v
-Sleep Treatment Effect API
-   |
-   v
-Port 8000
-   |
-   v
-Public / Floating IP
-```
+| Metric | OpenStack 1W | OpenStack 2W | Yandex 1W | Yandex 2W |
+|---|---:|---:|---:|---:|
+| Throughput (requests/s) | 137.98 | 354.83 | 457.45 | 514.74 |
+| Mean latency (ms) | 72.488 | 28.209 | 21.861 | 19.429 |
+| Mean P95 (ms) | 87.33 | 46.00 | 26.00 | 30.67 |
 
-Actual OpenStack deployment will be added when access to the course OpenStack environment is available.
+| Change from one to two workers | OpenStack | Yandex Cloud |
+|---|---:|---:|
+| Throughput | +157.15% | +12.52% |
+| Mean latency | -61.08% | -11.12% |
+| Mean P95 | -47.33% | +17.95% |
+
+At C=1, adding a worker reduced throughput by 10.55% on OpenStack and 1.24% on Yandex Cloud. Two workers do not improve every metric; the Yandex C=10 result shows a throughput versus tail-latency trade-off.
+
+![Worker throughput](results/cloud/comparison/figures/worker_throughput.png)
+![Worker P95 latency](results/cloud/comparison/figures/worker_p95.png)
+
+### Resource consumption
+
+| Sampled peak | OpenStack 1W | OpenStack 2W | Yandex 1W | Yandex 2W |
+|---|---:|---:|---:|---:|
+| CPU (%) | 96.99 | 142.78 | 101.08 | 171.57 |
+| RAM (MiB) | 106.8 | 232.1 | 106.4 | 231.7 |
+
+The second worker added 125.3 MiB of sampled peak RAM on each platform. Docker CPU is scaled per logical CPU, so it can exceed 100%. These results come from one matched 3,000-request run per worker configuration at C=10 and do not establish true maximum resource consumption.
+
+![Peak observed RAM](results/cloud/comparison/figures/resource_ram.png)
+
+### Remote latency
+
+| Metric (ms) | OpenStack health | Yandex health | OpenStack predict | Yandex predict |
+|---|---:|---:|---:|---:|
+| Mean | 138.03 | 140.80 | 144.07 | 150.96 |
+| P95 | 201.23 | 193.36 | 205.16 | 194.03 |
+| Maximum | 356.61 | 537.37 | 1153.65 | 2296.58 |
+
+All 1,200 measured remote requests succeeded. Yandex prediction mean latency was 4.78% higher but P95 was 5.43% lower. Its observed 2.297-second maximum is retained; the cause is unknown. Mean remote performance was relatively close despite the large internal throughput difference. The distinct network paths and measurement sessions prevent isolating the network contribution or attributing the differences solely to the cloud provider.
+
+![Remote mean latency](results/cloud/comparison/figures/remote_mean.png)
+
+### Detailed experimental documentation
+
+- [OpenStack deployment and internal experiments](results/cloud/openstack/OPENSTACK_EXPERIMENTS.md)
+- [OpenStack remote latency protocol and results](results/cloud/openstack/remote_latency/REMOTE_LATENCY_EXPERIMENT.md)
+- [Yandex Cloud deployment and experiments](results/cloud/yandex/YANDEX_EXPERIMENTS.md)
+- [Comparative evaluation, all 11 comparison figures and CSV links](results/cloud/comparison/CLOUD_COMPARISON.md)
+
+The cloud analysis produces 33 figures in total: 11 per platform and 11 comparative figures.
 
 ---
 
 ## Reproducibility
 
-The repository separates:
+The repository separates raw research data, processing scripts, generated results, the serialized model and the deployment application. Raw Sleep-EDF files are excluded and must be obtained separately from PhysioNet. The existing model permits API experiments without re-downloading or retraining on the dataset. Full training reproduction may require configuring the original data paths and research dependencies.
 
-```text
-Raw Dataset
-Research / Analysis Code
-Generated Results
-Trained Model
-Deployment Application
+To regenerate the cloud figures and summary tables from the saved data, run these commands from the repository root (Windows CMD or a shell supporting forward-slash paths):
+
+```bash
+python -m pip install -r requirements-analysis.txt
+python src/analyze_cloud_benchmarks.py --platform openstack
+python src/analyze_cloud_benchmarks.py --platform yandex --input results/cloud/yandex/sleep-cloud-benchmarks --output results/cloud/yandex/analysis
+python src/analyze_remote_latency.py --platform openstack
+python src/analyze_remote_latency.py --platform public --input results/cloud/yandex/remote_latency
+python src/compare_clouds.py
 ```
 
-The raw Sleep-EDF files are intentionally excluded from Git because of their size.
+The remote script uses `public` as the supported platform label for Yandex; its input path identifies the dataset. These commands analyze saved measurements, not live services. Comparative analysis validates summary CSVs, not an independent raw-log audit. Per-platform analysis produces five internal CSVs and eight internal figures; the saved remote dataset adds three CSVs and three figures per cloud. Comparison produces five CSVs and eleven figures.
 
-They should be downloaded separately from PhysioNet.
+For live remote experiments on authorized VMs, establish the SSH tunnels documented in the platform-specific guides. The service must be running; local forwarded ports 8001 (OpenStack) and 8004 (Yandex) target the two-worker service. Do not overwrite the original experimental dataset when repeating measurements.
 
-The `src/` directory contains the scripts used during the data-processing and model-development workflow.
+The main dependencies are pinned, but all transitive dependencies and the base image digest are not locked in the Dockerfile. Hardware and network conditions cannot be guaranteed identical on a new VM.
 
 ---
 
@@ -524,6 +571,11 @@ The project has several important limitations:
 - Sleep Efficiency is derived from the available annotated recording period.
 - Statistical results should be interpreted cautiously because several outcomes were tested.
 - The model must not be used for medical decision-making.
+- The tested VMs differ in CPU generation, virtual CPU topology, storage and network access paths. Results are specific to those deployments, not a provider-wide ranking.
+- Load generation shares the VM with the service; the workload uses one fixed prediction payload, two concurrency levels and limited repetitions.
+- Resource peaks are sampled, and one matched run per worker setting is not sufficient to characterize long-term utilization.
+- Internal and remote protocols differ, and network delay was not isolated. Latency spikes are retained; their causes are unknown.
+- No statistical significance tests for cloud performance, actual comparative billing measurements, horizontal autoscaling, long-term availability or production security assessment were conducted.
 
 ---
 
@@ -541,10 +593,10 @@ Meta-learners
 Neural treatment-effect models
 Improved validation
 Model monitoring
-Cloud scalability
+Higher-concurrency and sustained-load experiments
+Horizontal scaling and automated provisioning
+Measured cost/performance comparison
 Kubeflow pipelines
-OpenStack deployment
-Public-cloud deployment
 ```
 
 A larger dataset with richer pretreatment information would be necessary for a more reliable personalized treatment-effect model.
@@ -566,6 +618,9 @@ FastAPI
 Uvicorn
 Docker
 OpenStack
+Yandex Cloud
+ApacheBench
+SSH / OpenVPN
 Cloud Computing
 Machine Learning
 ```
@@ -574,7 +629,7 @@ Machine Learning
 
 ## Educational Purpose
 
-This repository demonstrates the complete workflow from:
+This repository demonstrates the workflow from:
 
 ```text
 Medical Sleep Dataset
@@ -603,42 +658,3 @@ The emphasis is not only on model performance but also on **reproducibility, con
 This software is provided for educational and research demonstration purposes only.
 
 It is **not a medical device**, **not a clinical prediction system**, and **must not be used to recommend medication or treatment to patients**.
-
-## OpenStack Private Cloud Deployment and Performance Evaluation
-
-The containerized machine learning service was successfully deployed on the university OpenStack private cloud using Ubuntu 24.04, Docker, FastAPI and Uvicorn.
-
-### Experimental Highlights
-
-- Virtual machine: 2 vCPUs, 4 GB RAM, 40 GB storage.
-- Secure remote access through OpenVPN and SSH tunneling.
-- 31,000 benchmark requests across 27 saved experimental runs.
-- Zero reported failed requests and non-2xx responses.
-- 157.15% improvement in concurrent inference throughput using two Uvicorn workers.
-- 61.08% reduction in mean response latency.
-- Automated statistical analysis and generation of eight research figures.
-
-### Performance Optimization
-
-| Metric | 1 Worker | 2 Workers |
-|---|---:|---:|
-| Throughput (requests/s) | 137.98 | 354.83 |
-| Mean latency (ms) | 72.488 | 28.209 |
-| Mean P95 latency (ms) | 87.33 | 46.00 |
-
-Results represent three repetitions per configuration, with 1,000 requests per run and a concurrency level of 10.
-
-![Worker throughput comparison](results/cloud/openstack/analysis/worker_throughput_rps.png)
-
-![Worker latency comparison](results/cloud/openstack/analysis/worker_mean_latency_ms.png)
-
-### Reproducing the Analysis
-
-```bash
-python -m pip install -r requirements-analysis.txt
-python src/analyze_cloud_benchmarks.py --platform openstack
-```
-
-Full experimental methodology, raw benchmark logs, statistical summaries and research limitations are available in the [OpenStack experiment documentation](results/cloud/openstack/OPENSTACK_EXPERIMENTS.md).
-
-The service is an exploratory research proof of concept and is not intended for clinical decision-making. Public-cloud comparative evaluation remains future work at this stage.

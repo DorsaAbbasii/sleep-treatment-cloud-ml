@@ -1,0 +1,4 @@
+experiment,workers,run,source,endpoint,concurrency,completed,failed,non_2xx,duration_s,throughput_rps,mean_latency_ms,p50_ms,p95_ms,p99_ms,max_ms,samples,peak_cpu_pct,peak_ram_mib,peak_memory_pct
+initial_w1,1,1,predict_resource_test.txt,/predict,10,1000,0,0,2.225,449.47,22.248,22.0,27.0,32.0,40.0,6,101.86,106.3,2.72
+matched_w1,1,1,worker-comparison/w1_resource_test.txt,/predict,10,3000,0,0,6.674,449.52,22.246,22.0,27.0,33.0,45.0,8,101.08,106.4,2.72
+matched_w2,2,1,worker-comparison/w2_resource_test.txt,/predict,10,3000,0,0,5.834,514.2,19.448,19.0,31.0,37.0,48.0,8,171.57,231.7,5.92
