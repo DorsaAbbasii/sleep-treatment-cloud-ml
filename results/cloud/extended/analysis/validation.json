@@ -1,0 +1,29 @@
+{
+  "platforms": {
+    "openstack": {
+      "sha256": "9fa2e8328123a4d11290016582b5d618f35b94de554ef1c2494f84e85ad150c9",
+      "runs": 400,
+      "requests": 400000,
+      "failed": 0,
+      "non_2xx": 0,
+      "start_utc": "2026-12-08T08:43:10.715912+00:00",
+      "end_utc": "2026-12-08T09:51:37.272900+00:00",
+      "stderr_nonempty": 400
+    },
+    "yandex": {
+      "sha256": "35feadea553dfbea89607f38b3fd2a85c1572c9ea14dfd716e1d4760c4fafbd5",
+      "runs": 400,
+      "requests": 400000,
+      "failed": 0,
+      "non_2xx": 0,
+      "start_utc": "2026-12-04T13:05:59.680876+00:00",
+      "end_utc": "2026-12-04T13:52:44.502316+00:00",
+      "stderr_nonempty": 400
+    }
+  },
+  "identical_schedule": true,
+  "identical_payload": true,
+  "total_runs": 800,
+  "total_requests": 800000,
+  "ci_note": "Nominal t intervals across 50 runs; independence is not established. P95 is per-run P95, not pooled."
+}

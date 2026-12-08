@@ -16,9 +16,9 @@ The project combines:
 > It is not intended for clinical diagnosis, treatment recommendation, or medical decision-making.
 
 
-**Experimental highlights:** 63,200 measured requests | 66 measured runs | zero reported failures or non-2xx responses | 33 cloud-performance figures. Preliminary and warm-up requests are excluded.
+**Experimental highlights:** 863,200 measured requests | 866 measured runs | 50 repetitions per extended performance configuration | zero reported failures or non-2xx responses | 42 cloud-performance figures. Pilot, preflight and warm-up requests are excluded.
 
-[Private-cloud experiments](results/cloud/openstack/OPENSTACK_EXPERIMENTS.md) · [Public-cloud experiments](results/cloud/yandex/YANDEX_EXPERIMENTS.md) · [Comparative evaluation](results/cloud/comparison/CLOUD_COMPARISON.md)
+[Private-cloud experiments](results/cloud/openstack/OPENSTACK_EXPERIMENTS.md) · [Public-cloud experiments](results/cloud/yandex/YANDEX_EXPERIMENTS.md) · [Original comparative evaluation](results/cloud/comparison/CLOUD_COMPARISON.md) · [Extended 50-run evaluation](results/cloud/extended/analysis/EXTENDED_EXPERIMENTS.md)
 
 ---
 
@@ -318,7 +318,9 @@ sleep-treatment-cloud-ml/
 │   ├── analyze_cloud_benchmarks.py
 │   ├── benchmark_remote_api.py
 │   ├── analyze_remote_latency.py
-│   └── compare_clouds.py
+│   ├── compare_clouds.py
+│   ├── extended_cloud_benchmark.py
+│   └── analyze_extended_clouds.py
 ├── results/
 │   ├── paired_analysis.csv
 │   ├── statistical_results.csv
@@ -336,10 +338,18 @@ sleep-treatment-cloud-ml/
 │       │   ├── sleep-cloud-benchmarks/
 │       │   ├── analysis/
 │       │   └── remote_latency/
-│       └── comparison/
-│           ├── CLOUD_COMPARISON.md
-│           ├── figures/
-│           └── comparative CSV summaries
+│       ├── comparison/
+│       │   ├── CLOUD_COMPARISON.md
+│       │   ├── figures/
+│       │   └── comparative CSV summaries
+│       └── extended/
+│           ├── openstack/sleep-cloud-extended-50/
+│           ├── yandex/sleep-cloud-extended-50/
+│           └── analysis/
+│               ├── EXTENDED_EXPERIMENTS.md
+│               ├── validation.json
+│               ├── figures/
+│               └── extended CSV summaries
 ├── .dockerignore
 ├── .gitignore
 ├── Dockerfile
@@ -447,11 +457,13 @@ The course project investigates portability and performance of a containerized M
 | Storage | 40 GB provisioned | 20 GiB HDD |
 | Runtime | Docker, FastAPI, Uvicorn | Docker, FastAPI, Uvicorn |
 | Remote access | VPN + SSH tunnel | Restricted SSH ingress + SSH tunnel |
-| Measured requests | 31,600 | 31,600 |
+| Original measured requests | 31,600 | 31,600 |
+| Extended measured requests | 400,000 | 400,000 |
+| Total measured requests | 431,600 | 431,600 |
 
 Both deployments were completed and functionally verified. No active public API port, public endpoint URL or live VM availability is assumed by this README. AWS, SageMaker and Kubeflow are potential alternative technologies, not deployed components of the measured system.
 
-### Experimental protocol (per cloud)
+### Original experimental protocol (per cloud)
 
 | Series | Runs | Measured requests |
 |---|---:|---:|
@@ -466,7 +478,53 @@ Internal ApacheBench tests use a fixed synthetic payload and run on the VM. Repe
 
 Across both clouds, the saved summaries record **63,200 measured requests in 66 runs**, with zero reported failures and non-2xx responses. This does not establish production reliability or semantic correctness of every internal prediction.
 
-## Comparative Performance Results
+## Extended Performance Evaluation (50 repetitions)
+
+The follow-up experiment increases the number of repetitions from three to 50 for every baseline and worker-comparison configuration. Each platform ran 50 randomized blocks of eight configurations, with 1,000 requests per run, a five-second pause and the same fixed prediction payload. The schedule uses seed `20261204`. The original dataset remains separate; no pooling is performed. Resource monitoring and remote latency were not repeated.
+
+| Series | Runs per cloud | Requests per cloud | Requests across both clouds |
+|---|---:|---:|---:|
+| Original evaluation | 33 | 31,600 | 63,200 |
+| Extended baseline | 200 | 200,000 | 400,000 |
+| Extended worker comparison | 200 | 200,000 | 400,000 |
+| **Total (excluding pilots)** | **433** | **431,600** | **863,200** |
+
+All 800 extended logs, manifests, event records and stderr files were validated. No failed requests or non-2xx responses were reported. Nonempty stderr logs contain only normal ApacheBench progress messages.
+
+### Extended baseline
+
+At one worker and concurrency 10, prediction throughput averaged 141.769 req/s on OpenStack and 453.505 req/s on Yandex (3.20 times as high). Mean latency was 70.705 ms and 22.053 ms respectively (68.81% lower on Yandex). These are descriptive results for the tested VMs.
+
+![Extended baseline throughput](results/cloud/extended/analysis/figures/baseline_throughput_rps.png)
+
+### Extended worker scaling
+
+Mean and nominal 95% Student-t confidence interval for throughput at C=10:
+
+| Configuration | Mean (req/s) | SD | 95% CI (req/s) |
+|---|---:|---:|---:|
+| OpenStack 1 worker | 142.76 | 11.33 | 139.54–145.98 |
+| OpenStack 2 workers | 343.42 | 13.48 | 339.59–347.25 |
+| Yandex 1 worker | 452.37 | 4.62 | 451.06–453.69 |
+| Yandex 2 workers | 512.54 | 6.07 | 510.81–514.26 |
+
+| Change from one to two workers, C=10 | OpenStack | Yandex Cloud |
+|---|---:|---:|
+| Throughput | +140.55% | +13.30% |
+| Mean latency | -58.57% | -11.74% |
+| Mean per-run P95 | -46.05% | +17.25% |
+
+The main findings of the original study are reproduced: Yandex has higher absolute internal throughput, while OpenStack benefits more from adding a second worker at C=10. Yandex still exhibits a tail-latency trade-off. At C=1, a second worker reduces throughput on both VMs.
+
+![Extended worker throughput](results/cloud/extended/analysis/figures/worker-comparison_throughput_rps.png)
+![Extended worker P95](results/cloud/extended/analysis/figures/worker-comparison_p95_ms.png)
+![Extended throughput distribution](results/cloud/extended/analysis/figures/worker_throughput_rps_boxplot.png)
+
+The 95% intervals are nominal t intervals across 50 run observations, not 50,000 independent request observations. Per-run P95 values are not pooled request percentiles. Tests were collected in one session per VM (Yandex: 4 December 2026; OpenStack: 8 December 2026, UTC); temporal dependence and different infrastructure limit generalization. See the [extended methodology, complete results and limitations](results/cloud/extended/analysis/EXTENDED_EXPERIMENTS.md).
+
+## Original Comparative Performance Results (3 repetitions)
+
+The following baseline and worker-comparison results are retained as the original study. The extended results above are the primary repeated performance evaluation. Resource and remote results below remain the only measured datasets for those metrics.
 
 ### Baseline performance
 
@@ -532,7 +590,7 @@ All 1,200 measured remote requests succeeded. Yandex prediction mean latency was
 - [Yandex Cloud deployment and experiments](results/cloud/yandex/YANDEX_EXPERIMENTS.md)
 - [Comparative evaluation, all 11 comparison figures and CSV links](results/cloud/comparison/CLOUD_COMPARISON.md)
 
-The cloud analysis produces 33 figures in total: 11 per platform and 11 comparative figures.
+The original cloud analysis produces 33 figures: 11 per platform and 11 comparative figures. The extended evaluation adds nine figures and four CSV files, for 42 cloud-performance figures and 25 result CSV files across both studies. See the [extended experiment documentation](results/cloud/extended/analysis/EXTENDED_EXPERIMENTS.md).
 
 ---
 
@@ -549,9 +607,10 @@ python src/analyze_cloud_benchmarks.py --platform yandex --input results/cloud/y
 python src/analyze_remote_latency.py --platform openstack
 python src/analyze_remote_latency.py --platform public --input results/cloud/yandex/remote_latency
 python src/compare_clouds.py
+python src/analyze_extended_clouds.py
 ```
 
-The remote script uses `public` as the supported platform label for Yandex; its input path identifies the dataset. These commands analyze saved measurements, not live services. Comparative analysis validates summary CSVs, not an independent raw-log audit. Per-platform analysis produces five internal CSVs and eight internal figures; the saved remote dataset adds three CSVs and three figures per cloud. Comparison produces five CSVs and eleven figures.
+The remote script uses `public` as the supported platform label for Yandex; its input path identifies the dataset. These commands analyze saved measurements, not live services. Comparative analysis validates summary CSVs, not an independent raw-log audit. Per-platform analysis produces five internal CSVs and eight internal figures; the saved remote dataset adds three CSVs and three figures per cloud. Comparison produces five CSVs and eleven figures. The extended analysis validates raw logs and metadata and produces four CSVs, nine figures and a validation JSON. It reads the archives when available or the extracted directories otherwise. Archive SHA256 values in the generated validation JSON are null when using extracted directories; the original digests remain recorded in the extended documentation.
 
 For live remote experiments on authorized VMs, establish the SSH tunnels documented in the platform-specific guides. The service must be running; local forwarded ports 8001 (OpenStack) and 8004 (Yandex) target the two-worker service. Do not overwrite the original experimental dataset when repeating measurements.
 
@@ -572,7 +631,7 @@ The project has several important limitations:
 - Statistical results should be interpreted cautiously because several outcomes were tested.
 - The model must not be used for medical decision-making.
 - The tested VMs differ in CPU generation, virtual CPU topology, storage and network access paths. Results are specific to those deployments, not a provider-wide ranking.
-- Load generation shares the VM with the service; the workload uses one fixed prediction payload, two concurrency levels and limited repetitions.
+- Load generation shares the VM with the service; the workload uses one fixed prediction payload and two concurrency levels. Extended performance tests have 50 repetitions per configuration, but only one session per cloud on different dates; nominal confidence intervals assume independence, which is not established.
 - Resource peaks are sampled, and one matched run per worker setting is not sufficient to characterize long-term utilization.
 - Internal and remote protocols differ, and network delay was not isolated. Latency spikes are retained; their causes are unknown.
 - No statistical significance tests for cloud performance, actual comparative billing measurements, horizontal autoscaling, long-term availability or production security assessment were conducted.

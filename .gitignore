@@ -13,3 +13,5 @@ data/
 /results/cloud/openstack/openstack-benchmark-results.tar.gz
 
 /results/cloud/yandex/yandex-benchmark-results.tar.gz
+
+/results/cloud/extended/*/*-extended-50.tar.gz
