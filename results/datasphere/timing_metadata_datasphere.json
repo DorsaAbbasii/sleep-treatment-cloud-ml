@@ -1,0 +1,11 @@
+{
+    "environment": "datasphere",
+    "python": "3.10.12",
+    "os": "Linux-5.4.0-216-generic-x86_64-with-glibc2.35",
+    "numpy": "1.22.4",
+    "pandas": "1.5.3",
+    "sklearn": "1.2.2",
+    "repetitions": 30,
+    "numerical_library_thread_limit": 1,
+    "dataset_sha256": "f25ba3997c4712866c382a9d187572ac44eeadd848650d85d85dedcafda82fb6"
+}

@@ -1,0 +1,11 @@
+{
+    "environment": "local",
+    "python": "3.13.5",
+    "os": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.1.3",
+    "pandas": "2.2.3",
+    "sklearn": "1.6.1",
+    "repetitions": 30,
+    "numerical_library_thread_limit": 1,
+    "dataset_sha256": "f25ba3997c4712866c382a9d187572ac44eeadd848650d85d85dedcafda82fb6"
+}
